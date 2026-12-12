@@ -25,6 +25,7 @@ package cn.enaium.webrtc.agc2.examples.waveform
 import cn.enaium.imgui.ImFontConfig
 import cn.enaium.imgui.ImGui
 import cn.enaium.imgui.ImTextureID
+import cn.enaium.imgui.ImVec2
 import cn.enaium.imgui.backends.sdl.ImGuiSdlBackend
 import cn.enaium.imgui.backends.sdl.ImGuiSdlGpuBackend
 import cn.enaium.imgui.backends.sdl.ImGuiSdlRendererBackend
@@ -197,8 +198,19 @@ object ImGuiSdlApp {
             frameBackend = backend
             // Bake the font atlas at the display's pixel density so the text
             // stays crisp on Retina screens.
-            val fonts = ImGui.getIO().fonts
+            val io = ImGui.getIO()
+            val fonts = io.fonts
             val density = maxOf(platform.framebufferScale.x, platform.framebufferScale.y, 1f)
+            // imgui 1.93's AddFontDefault() picks bitmap vs vector from
+            // io.displaySize/displayFramebufferScale, which the backend only
+            // sets in newFrame(): publish the values it will use up front,
+            // otherwise the heuristic assumes Retina while DisplaySize is still
+            // 0 and the frame-2 recheck reports the parameters as changed.
+            val logical = window.size
+            if (logical.x > 0 && logical.y > 0) {
+                io.displaySize = ImVec2(logical.x.toFloat(), logical.y.toFloat())
+            }
+            io.displayFramebufferScale = ImVec2(density, density)
             fonts.addFontDefault(ImFontConfig(sizePixels = 13f * density, rasterizerDensity = density))
             check(fonts.build()) { "font atlas build failed" }
             val texData = fonts.getTexDataAsRGBA32()
